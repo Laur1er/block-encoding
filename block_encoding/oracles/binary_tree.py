@@ -9,7 +9,7 @@ class ProbabilityNode:
 
     def __init__(self, data: float):
         self.data = data
-        self.left: Optional["ProbabilityNode"] = None
+        self.left: ProbabilityNode | None = None
         self.right: Optional["ProbabilityNode"] = None
         self.parent: Optional["ProbabilityNode"] = None
 

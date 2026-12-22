@@ -4,6 +4,7 @@
 \usepackage{graphicx}
 \usepackage{quantikz}
 \usepackage{physics}
+\usepackage{forest}
 % Credit
 \title{Block-Encoding}
 \author{Laurier Perron}
@@ -15,24 +16,52 @@
 \maketitle
 
 \section{Introduction}
-Les matrices non-unitaires posent un problème en informatique quantique comme elles ne conservent pas la norme des vecteurs qu'elles transforment. Ce ne sont pas des opérations qui sont naturelle à effectuer sur un ordinateur quantique. Pour parer à ce problême, plusieurs techniques existent. Ce projet est une implémentation de la méthode block-encoding (avec Qiskit), une technique permetant d'encoder n'importe quelle combinaison linéaire de chaine de Pauli dans le haut gauche d'une transformation plus grande en utilisant un registre auxiliaire d'index.
+    Les matrices non-unitaires posent un problème en informatique quantique. Comme elles ne conservent pas la norme des vecteurs qu'elles transforment,
+    ce ne sont pas des opérations qui sont naturelle à effectuer sur un ordinateur quantique. Pour parer à ce problème, plusieurs techniques existent.
+    Ce projet est une implémentation de la méthode block-encoding (avec Qiskit), une technique permetant d'encoder n'importe quelle combinaison linéaire
+    de chaine de Pauli dans un sous-espace d'une transformation plus grande en utilisant un registre auxiliaire d'index.
 
 \section{Cadre théorique}
-Prenons une matrices $A$ non-unitaire sous la forme d'une combinaison linéaire de chaînes de Pauli: $A = \sum_{i=0}^{m-1} \alpha_i P_i$ où $m$ est le nombre de chaînes de Pauli. Simplement, le block-encoding consiste à construire l'unitaire U encodant la matrice A tel que:
+    Prenons une matrices $A$ non-unitaire sous la forme d'une combinaison linéaire de chaînes de Pauli: $A = \sum_{i=0}^{m-1} p_i P_i$, où $m$
+    est le nombre de chaînes de Pauli. Simplement, le block-encoding consiste à construire l'unitaire U encodant la matrice A tel que:
 
-$$
-    U = \begin{pmatrix} A/\alpha & \cdot \\ \cdot & \cdot \end{pmatrix}
-$$
-avec $\alpha = \sum_{i=0}^{m-1} |\alpha_i|$
-
+    \begin{equation*}
+        U = \begin{pmatrix} A/\alpha & \cdot \\ \cdot & \cdot \end{pmatrix}
+    \end{equation*}
+    avec $\alpha = \sum_{i=0}^{m-1} |p_i|$ et donc les coefficients normalisés sont $\alpha_i = \frac{\abs{p_i}}{\alpha} $
 
 \section{Algorithme}
-Afin d'encoder la matrice $A$, nous avons besoin de $a = \log(m) $ qubits ancillaires qui formeront le registre d'index représentant les positions des chaînes de Pauli dans la combinaison linéaire, tandis que le nombre de qubits du registre cible est le même que le nombre de qubits des chaînes de Pauli. Nous devons maintenant construire les deux oracles suivant:
+    Afin d'encoder la matrice $A/\alpha$, nous avons besoin de $a = \log(m) $ qubits ancillaires qui formeront le registre d'index représentant les positions 
+    des chaînes de Pauli dans la combinaison linéaire, tandis que le nombre de qubits du registre cible est le même que le nombre de qubits des chaînes
+    de Pauli. $\alpha$, tant qu'à lui, permet d'avoir un état normalisé. Nous devons maintenant construire les deux oracles suivant:
 
-\subsection{Prepare}
-L'objectif de cet oracle est de préparer le registre d'index avec les amplitude représentant la racine carré de la norme des coéfficients tel que:
-$$ PREPARE\ket{0}^{\otimes{a}} = \frac{1}{\sqrt{\alpha}} \sum_{i=0}^{m-1} \sqrt{\alpha_i}\ket{i}$$
-Pour ce faire, on doit utiliser des portes Ry et des portes Ry controlées. L'utilisation d'un arbre binaire sert d'outil de calcul : il donne à la fois la structure des contrôles et la valeur des angles.
-\subsubsection{Arbre binaire}
-Pour commencer, on utilise 
+    \subsection{Prepare}
+        L'objectif de cet oracle est de préparer le registre d'index avec les amplitude représentant la racine carré de la norme des coéfficients tel que:
+        \begin{equation*}
+            PREPARE\ket{0}^{\otimes{a}} = \frac{1}{\sqrt{\alpha}} \sum_{i=0}^{m-1} \sqrt{\alpha_i}\ket{i}
+        \end{equation*}
+        Pour ce faire, nous utilisons des portes Ry et des portes Ry controlées. L'utilisation d'un arbre binaire sert d'outil de calcul: il donne à la
+        fois la structure des contrôles et la valeur des angles.
+
+        \subsubsection{Arbre binaire d'amplitude}
+            L'objectif de l'arbre binaire d'amplitude est de calculer l'angle de rotations des portes Ry et CRy. Pour ce faire, on construit un arbre, où chaques
+            noeuds correspondent à QUELQUECHOSE..., et où les arêtes entrante sont les états de contrôle tandis:\\
+            \begin{forest}
+                [$$\sum_{i=0}^{m-1} \abs{\alpha_i}$$, math content
+                [$$\sum_{i=0}^{\frac{m-1}{2}} \abs{\alpha_i}$$, math content
+                [...
+                [$\alpha_1 + \alpha_2$
+                [$\alpha_1$]
+                [$\alpha_1$]]]
+                [...]
+                [...]]
+                [$$\sum_{i=\frac{m-1}{2}+1}^{m-1} \abs{\alpha_i}$$, math content]
+                ]
+            \end{forest}\\
+            Ici, les arêtes de l'arbre représente les états quantique de nos qubits ancillaires. Les deux premières arêtes partant de la racine sont les états
+            $\ket{0}$ (gauche) et $\ket{1}$ (droite) du qubit représentant le bit le plus significatif. Pour chaque rotations, l'angle correspondant est:
+            \begin{equation*}
+                \theta^{k}_i = 2\arccos\left({\sqrt{\frac{p_{2i}^{k+1}}{p_i^k}}}\right)
+            \end{equation*}
+            Où 
 \end{document}
